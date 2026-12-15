@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const state = { files: [], selected: -1, busy: false, history: loadHistory() };
+const state = { files: [], selected: -1, busy: false, history: loadHistory(), authClient: null, session: null, authMode: "signin", authEnabled: false };
 const MAX_HISTORY = 12;
 
 function loadHistory() {
@@ -73,7 +73,8 @@ async function convertQueue() {
     renderQueue();
     try {
       const form = new FormData(); form.append("file", x.file, x.file.name);
-      const response = await fetch("/api/convert", { method: "POST", body: form });
+      const headers = state.session?.access_token ? { Authorization: "Bearer " + state.session.access_token } : {};
+      const response = await fetch("/api/convert", { method: "POST", body: form, headers });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail || "Conversion failed.");
       x.markdown = payload.markdown; x.error = ""; x.status = "Converted"; successes++;
@@ -130,7 +131,8 @@ function switchPage(page) {
   document.querySelectorAll(".nav-link").forEach(x => x.classList.toggle("active", x.dataset.page === page));
   $("converter-page").classList.toggle("hidden", page !== "converter");
   $("history-page").classList.toggle("hidden", page !== "history");
-  $("crumb").innerHTML = page === "history" ? 'LIBRARY <b>/</b> RECENT EXPORTS' : 'WORKSPACE <b>/</b> CONVERTER';
+  $("about-page").classList.toggle("hidden", page !== "about");
+  $("crumb").innerHTML = page === "history" ? 'LIBRARY <b>/</b> RECENT EXPORTS' : page === "about" ? 'INKWELL <b>/</b> ABOUT' : 'WORKSPACE <b>/</b> CONVERTER';
   if (page === "history") renderHistory();
 }
 
@@ -148,3 +150,98 @@ $("clear-btn").addEventListener("click", () => { state.files = []; state.selecte
 $("clear-history").addEventListener("click", () => { state.history = []; saveHistory(); renderHistory(); });
 document.querySelectorAll(".nav-link").forEach(x => x.addEventListener("click", () => switchPage(x.dataset.page)));
 renderQueue();
+
+function showWorkspace() {
+  $("auth-screen").classList.add("hidden");
+  $("app-shell").classList.remove("hidden");
+}
+function showAuth() {
+  $("app-shell").classList.add("hidden");
+  $("auth-screen").classList.remove("hidden");
+}
+function setAuthMode(mode) {
+  state.authMode = mode;
+  const signup = mode === "signup";
+  $("auth-title").textContent = signup ? "Create your space." : "Welcome back.";
+  $("auth-subtitle").textContent = signup ? "A fresh workspace is one step away." : "Sign in to continue to Inkwell.";
+  $("auth-submit").innerHTML = signup ? 'Create account <span>→</span>' : 'Sign in <span>→</span>';
+  $("auth-toggle").textContent = signup ? "Already have an account? Sign in" : "Create an account";
+  $("auth-password").autocomplete = signup ? "new-password" : "current-password";
+}
+async function initAuth() {
+  try {
+    const response = await fetch("/api/config");
+    const config = await response.json();
+    state.authEnabled = !!config.auth_enabled;
+    if (state.authEnabled && window.supabase?.createClient) {
+      state.authClient = window.supabase.createClient(config.supabase_url, config.supabase_anon_key);
+      const { data } = await state.authClient.auth.getSession();
+      state.session = data.session;
+      if (state.session) showWorkspace();
+      state.authClient.auth.onAuthStateChange((_event, session) => {
+        state.session = session;
+        if (session) showWorkspace();
+        else if (state.authEnabled) showAuth();
+      });
+      $("guest-btn").classList.add("hidden");
+      $("auth-note").textContent = "Your account is secured by Supabase authentication. Your exported files remain in this browser.";
+    } else {
+      $("auth-note").textContent = "Account sign-in is not connected yet. You can continue as a guest while the account system is being configured.";
+      showAuth();
+    }
+  } catch {
+    $("auth-note").textContent = "Could not load account settings. You can still continue as a guest.";
+    showAuth();
+  }
+}
+$("auth-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!state.authClient) {
+    toast("Account sign-in is not configured yet. Continue as a guest for now.");
+    return;
+  }
+  const email = $("auth-email").value.trim();
+  const password = $("auth-password").value;
+  $("auth-submit").disabled = true;
+  try {
+    const action = state.authMode === "signup"
+      ? state.authClient.auth.signUp({ email, password })
+      : state.authClient.auth.signInWithPassword({ email, password });
+    const { data, error } = await action;
+    if (error) throw error;
+    if (state.authMode === "signup" && !data.session) {
+      toast("Check your email to confirm your account, then sign in.");
+      setAuthMode("signin");
+    } else {
+      state.session = data.session;
+      showWorkspace();
+      toast("Welcome to Inkwell.");
+    }
+  } catch (error) {
+    toast(error.message || "Authentication failed.");
+  } finally {
+    $("auth-submit").disabled = false;
+  }
+});
+$("auth-toggle").addEventListener("click", () => setAuthMode(state.authMode === "signin" ? "signup" : "signin"));
+$("auth-reset").addEventListener("click", async () => {
+  if (!state.authClient) return toast("Password recovery becomes available when account sign-in is configured.");
+  const email = $("auth-email").value.trim();
+  if (!email) return toast("Enter your email address first.");
+  const { error } = await state.authClient.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+  toast(error ? error.message : "Password reset email sent.");
+});
+$("guest-btn").addEventListener("click", () => showWorkspace());
+$("auth-about").addEventListener("click", () => {
+  showWorkspace();
+  switchPage("about");
+});
+$("logout-btn").addEventListener("click", async () => {
+  if (state.authClient && state.session) {
+    const { error } = await state.authClient.auth.signOut();
+    if (error) return toast(error.message);
+  }
+  state.session = null;
+  showAuth();
+});
+initAuth();

@@ -13,11 +13,25 @@ Inkwell now includes a responsive web application. Deploy it from this repositor
 
 The service uses the included Dockerfile and FastAPI backend. Pushes to the connected branch can automatically redeploy the site, so you do not need to download a new desktop build for each update.
 
+### Accounts and sign-in
+
+The application includes a Supabase-ready sign-in and account creation screen. To enable real accounts:
+
+1. Create a project at [Supabase](https://supabase.com/).
+2. In Supabase, open **Project Settings > API** and copy the Project URL and publishable/anon key.
+3. In Render, open the `inkwell-web` service, then **Environment**.
+4. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` with those values, then redeploy.
+5. In Supabase Authentication URL configuration, add your deployed Render URL as the site URL and allowed redirect URL.
+
+The anon/publishable key is intended for browser use. Never put a Supabase service-role key in the frontend or in these variables. When both settings are present, conversion requests are checked against Supabase Auth. Without them, the app remains available in guest mode.
+
 ### Web app features
 
 - Responsive browser UI with drag-and-drop and multi-file queue.
 - MarkItDown conversion on the server, with Markdown preview, copy and download.
 - Recent exports stored in the current browser's local storage, with download-again support.
+- Supabase-ready sign-in and account creation, with guest access until configured.
+- About page explaining the product, technology stack and creator.
 - Uploaded temporary files are deleted from the server after each conversion.
 - Upload limit defaults to 50 MB per file and can be changed with `MAX_UPLOAD_MB`.
 
