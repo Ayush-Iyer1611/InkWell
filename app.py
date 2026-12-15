@@ -5,7 +5,7 @@ from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
 
 from PySide6.QtCore import Qt, QObject, Signal, QThread
-from PySide6.QtGui import QAction, QFont, QColor, QDragEnterEvent, QDropEvent
+from PySide6.QtGui import QAction, QFont, QColor, QDragEnterEvent, QDropEvent, QIcon
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QFileDialog, QListWidget, QListWidgetItem, QFrame, QSplitter,
@@ -15,6 +15,14 @@ from PySide6.QtWidgets import (
 
 APP_NAME = "Inkwell"
 APP_TAGLINE = "Your files, ready for AI."
+
+
+def resource_path(relative_path: str) -> str:
+    base_path = getattr(sys, "_MEIPASS", str(Path(__file__).resolve().parent))
+    return str(Path(base_path) / relative_path)
+
+
+APP_ICON = resource_path("assets/inkwell.ico")
 
 DARK_QSS = r"""
 QWidget { background: #0d111b; color: #e8edf7; font-family: 'Segoe UI'; font-size: 10pt; }
@@ -76,7 +84,7 @@ class DropFrame(QFrame):
 
 class InkwellWindow(QMainWindow):
     def __init__(self):
-        super().__init__(); self.setWindowTitle(f"{APP_NAME} | {APP_TAGLINE}"); self.resize(1380, 880); self.setMinimumSize(1050, 700)
+        super().__init__(); self.setWindowTitle(f"{APP_NAME} | {APP_TAGLINE}"); self.setWindowIcon(QIcon(APP_ICON)); self.resize(1380, 880); self.setMinimumSize(1050, 700)
         self.files: dict[str, dict] = {}; self.current_path: str | None = None
         self.thread: QThread | None = None; self.worker: ConverterWorker | None = None
         self._build_ui(); self.setAcceptDrops(True); self.statusBar().showMessage("Ready · Your files stay on this device unless a selected converter requires a cloud service.")
@@ -231,6 +239,6 @@ class InkwellWindow(QMainWindow):
         self.add_files([u.toLocalFile() for u in e.mimeData().urls() if u.isLocalFile()]); e.acceptProposedAction()
 
 def main():
-    app=QApplication(sys.argv); app.setApplicationName(APP_NAME); app.setStyle("Fusion"); app.setStyleSheet(DARK_QSS)
+    app=QApplication(sys.argv); app.setApplicationName(APP_NAME); app.setWindowIcon(QIcon(APP_ICON)); app.setStyle("Fusion"); app.setStyleSheet(DARK_QSS)
     w=InkwellWindow(); w.show(); sys.exit(app.exec())
 if __name__=='__main__': main()
