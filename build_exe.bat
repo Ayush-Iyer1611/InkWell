@@ -8,7 +8,7 @@ if not exist .venv\Scripts\activate.bat (
 )
 call .venv\Scripts\activate.bat
 python -m pip install --upgrade pyinstaller
-pyinstaller --noconfirm --clean --windowed --name Inkwell --collect-all markitdown --collect-all PySide6 app.py
+pyinstaller --noconfirm --clean --windowed --name Inkwell --icon=assets/inkwell.ico --add-data "assets/inkwell.ico;assets" --collect-all markitdown --collect-all magika --collect-all onnxruntime --collect-all PySide6 app.py
 if errorlevel 1 (
   echo Build failed.
   pause

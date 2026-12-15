@@ -496,7 +496,7 @@ class InkwellWindow(QMainWindow):
             self.files[source]["error"] = error
             self._update_queue_item(source, "Failed")
             if self.current_path == source:
-                self.preview.setPlainText("# Conversion failed\\n\\n" + error)
+                self.preview.setPlainText("# Conversion failed\n\n" + error)
         else:
             self.files[source]["markdown"] = markdown
             self._update_queue_item(source, "Converted")
@@ -524,7 +524,7 @@ class InkwellWindow(QMainWindow):
             item = self.queue.item(index)
             if item.data(Qt.UserRole) == path:
                 icon = "✓" if status == "Converted" else "!" if status == "Failed" else "◻"
-                item.setText(f"{icon}   {Path(path).name}\\n      {self._human_size(self.files[path]['size'])} · {status}")
+                item.setText(f"{icon}   {Path(path).name}\n      {self._human_size(self.files[path]['size'])} · {status}")
                 break
 
     def copy_markdown(self):
