@@ -64,18 +64,37 @@ QToolButton:hover { color: white; background: #1d2b40; border-radius: 7px; }
 """
 
 class ConverterWorker(QObject):
-    finished = Signal(str, str)
-    failed = Signal(str, str)
-    def __init__(self, source: str):
-        super().__init__(); self.source = source
+    file_started = Signal(str, int, int)
+    file_finished = Signal(str, str, str)
+    completed = Signal()
+
+    def __init__(self, sources):
+        super().__init__()
+        self.sources = sources
+
     def run(self):
         try:
             from markitdown import MarkItDown
             converter = MarkItDown(enable_plugins=False)
-            result = converter.convert_local(self.source)
-            self.finished.emit(self.source, result.markdown or "")
-        except Exception as e:
-            self.failed.emit(self.source, f"{type(e).__name__}: {e}")
+        except Exception as exc:
+            message = f"Could not initialise MarkItDown: {type(exc).__name__}: {exc}"
+            for source in self.sources:
+                self.file_finished.emit(source, "", message)
+            self.completed.emit()
+            return
+
+        total = len(self.sources)
+        for index, source in enumerate(self.sources, start=1):
+            self.file_started.emit(source, index, total)
+            try:
+                result = converter.convert_local(source)
+                markdown = result.markdown or ""
+                if not markdown.strip():
+                    raise ValueError("No text could be extracted. The file may be scanned or unsupported.")
+                self.file_finished.emit(source, markdown, "")
+            except Exception as exc:
+                self.file_finished.emit(source, "", f"{type(exc).__name__}: {exc}")
+        self.completed.emit()
 
 class DropFrame(QFrame):
     files_dropped = Signal(list)
@@ -355,39 +374,70 @@ class InkwellWindow(QMainWindow):
         else: self.preview.setPlainText(f"# {Path(p).name}\n\nThis file is queued and ready to convert.")
 
     def convert_queue(self):
-        pending=[p for p,d in self.files.items() if d['markdown'] is None and not d['error']]
+        if self.thread and self.thread.isRunning():
+            return
+        pending = [path for path, data in self.files.items() if data["markdown"] is None and not data["error"]]
         if not pending:
-            QMessageBox.information(self,"Nothing to convert","Add files or clear failed items before converting."); return
-        self.btn_convert.setEnabled(False); self.btn_add.setEnabled(False); self.progress.setRange(0,len(pending)); self.progress.setValue(0)
-        self._convert_next(pending,0)
-
-    def _convert_next(self, pending, idx):
-        if idx>=len(pending):
-            self.btn_convert.setEnabled(True); self.btn_add.setEnabled(True); self.progress.setRange(0,100); self.progress.setValue(100); self.progress_label.setText("Complete"); self._refresh_stats(); self.statusBar().showMessage("Queue processing finished."); return
-        p=pending[idx]; self.progress_label.setText(f"Converting {idx+1} of {len(pending)}")
-        self.thread=QThread(); self.worker=ConverterWorker(p); self.worker.moveToThread(self.thread)
+            QMessageBox.information(self, "Nothing to convert", "Add files to the queue before starting a conversion.")
+            return
+        self.btn_convert.setEnabled(False)
+        self.btn_add.setEnabled(False)
+        self.btn_clear.setEnabled(False)
+        self.progress.setRange(0, len(pending))
+        self.progress.setValue(0)
+        self.progress_label.setText(f"Preparing {len(pending)} file(s)…")
+        self.thread = QThread(self)
+        self.worker = ConverterWorker(pending)
+        self.worker.moveToThread(self.thread)
         self.thread.started.connect(self.worker.run)
-        self.worker.finished.connect(lambda source, md, i=idx: self._on_success(source,md,pending,i))
-        self.worker.failed.connect(lambda source, err, i=idx: self._on_failure(source,err,pending,i))
-        self.worker.finished.connect(self.thread.quit); self.worker.failed.connect(self.thread.quit)
-        self.thread.finished.connect(self.worker.deleteLater); self.thread.finished.connect(self.thread.deleteLater)
+        self.worker.file_started.connect(self._on_file_started)
+        self.worker.file_finished.connect(self._on_file_finished)
+        self.worker.completed.connect(self.thread.quit)
+        self.thread.finished.connect(self._on_batch_finished)
+        self.thread.finished.connect(self.worker.deleteLater)
+        self.thread.finished.connect(self.thread.deleteLater)
         self.thread.start()
 
-    def _update_queue_item(self,p,status):
-        for i in range(self.queue.count()):
-            it=self.queue.item(i)
-            if it.data(Qt.UserRole)==p:
-                it.setText(f"{'✓' if status=='Converted' else '!' if status=='Failed' else '◻'}   {Path(p).name}\n      {self._human_size(self.files[p]['size'])}  ·  {status}"); break
+    def _on_file_started(self, source, index, total):
+        self.progress_label.setText(f"Converting {index} of {total}: {Path(source).name}")
 
-    def _on_success(self,p,md,pending,idx):
-        self.files[p]['markdown']=md; self._update_queue_item(p,"Converted"); self.progress.setValue(idx+1); self._refresh_stats()
-        if self.current_path==p: self.preview.setPlainText(md)
-        self._convert_next(pending,idx+1)
+    def _on_file_finished(self, source, markdown, error):
+        if source not in self.files:
+            return
+        if error:
+            self.files[source]["error"] = error
+            self._update_queue_item(source, "Failed")
+            if self.current_path == source:
+                self.preview.setPlainText("# Conversion failed\\n\\n" + error)
+        else:
+            self.files[source]["markdown"] = markdown
+            self._update_queue_item(source, "Converted")
+            if self.current_path == source:
+                self.preview.setPlainText(markdown)
+        completed = sum(1 for data in self.files.values() if data["markdown"] is not None or data["error"])
+        self.progress.setValue(completed)
+        self._refresh_stats()
 
-    def _on_failure(self,p,err,pending,idx):
-        self.files[p]['error']=err; self._update_queue_item(p,"Failed"); self.progress.setValue(idx+1)
-        if self.current_path==p: self.preview.setPlainText("# Conversion failed\n\n"+err)
-        self._convert_next(pending,idx+1)
+    def _on_batch_finished(self):
+        self.btn_convert.setEnabled(True)
+        self.btn_add.setEnabled(True)
+        self.btn_clear.setEnabled(True)
+        self.progress.setRange(0, 100)
+        self.progress.setValue(100)
+        converted = sum(1 for data in self.files.values() if data["markdown"] is not None)
+        failed = sum(1 for data in self.files.values() if data["error"])
+        self.progress_label.setText(f"Finished · {converted} converted · {failed} failed")
+        self.statusBar().showMessage(f"Batch complete. {converted} converted, {failed} failed.", 7000)
+        self.worker = None
+        self.thread = None
+
+    def _update_queue_item(self, path, status):
+        for index in range(self.queue.count()):
+            item = self.queue.item(index)
+            if item.data(Qt.UserRole) == path:
+                icon = "✓" if status == "Converted" else "!" if status == "Failed" else "◻"
+                item.setText(f"{icon}   {Path(path).name}\\n      {self._human_size(self.files[path]['size'])} · {status}")
+                break
 
     def copy_markdown(self):
         text=self.preview.toPlainText()
