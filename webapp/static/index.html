@@ -54,6 +54,7 @@
       <div class="side-kicker">DOCUMENT INTELLIGENCE</div>
       <nav class="nav">
         <button class="nav-link active" data-page="converter"><span class="nav-icon">✦</span> Converter</button>
+        <button class="nav-link" data-page="compress"><span class="nav-icon">▧</span> Compress files</button>
         <button class="nav-link" data-page="history"><span class="nav-icon">◷</span> Recent exports</button>
         <button class="nav-link" data-page="about"><span class="nav-icon">✧</span> About Inkwell</button>
       </nav>
@@ -128,6 +129,49 @@
           <article class="panel about-card"><div class="about-tag">03 / UNDER THE HOOD</div><h2>How it's built.</h2><div class="stack-list"><div><b>Frontend</b><span>HTML · CSS · JavaScript</span></div><div><b>Backend</b><span>Python · FastAPI</span></div><div><b>Conversion</b><span>Microsoft MarkItDown</span></div><div><b>Deployment</b><span>Docker · Render</span></div></div><p class="about-small">The interface, application logic and integration are built by Ayush. MarkItDown is Microsoft's open-source project and remains separately credited under its MIT licence.</p><a class="about-link" href="https://github.com/microsoft/markitdown" target="_blank" rel="noreferrer">View MarkItDown ↗</a></article>
         </div>
         <div class="about-signoff">A small independent project, built one iteration at a time. <span>VINCIT QUI SE VINCIT.</span></div>
+      </section>
+
+      <section id="compress-page" class="page hidden">
+        <div class="eyebrow">FILE TOOLS / COMPRESSION</div>
+        <div class="hero-row">
+          <div>
+            <h1>Smaller files.<br><span>Same original data.</span></h1>
+            <p class="hero-copy">Pack documents, images and folders into high-ratio archives. Your source files are never modified.</p>
+          </div>
+        </div>
+        <div class="compression-layout">
+          <section class="panel compression-panel">
+            <div class="panel-head"><h2>Build an archive</h2><span class="privacy-pill"><span></span> Original files preserved</span></div>
+            <input id="compress-input" type="file" multiple hidden>
+            <div class="compress-dropzone" id="compress-dropzone" tabindex="0" role="button" aria-label="Choose files to compress">
+              <div class="drop-icon">↥</div><strong>Drop files here</strong>
+              <span>or click to browse your device</span>
+              <small>Documents · Images · Spreadsheets · More</small>
+            </div>
+            <div class="compress-file-head"><strong>Selected files <span id="compress-count">0</span></strong><button class="text-button" id="compress-clear" disabled>Clear all</button></div>
+            <div id="compress-file-list" class="compress-file-list"><div class="empty-state">No files selected yet.</div></div>
+            <div class="compress-options">
+              <label for="archive-format">Archive format</label>
+              <select id="archive-format"><option value="7z">7z · Best compression</option><option value="zip">ZIP · Widest compatibility</option></select>
+              <label for="compression-level">Compression effort</label>
+              <select id="compression-level"><option value="1">Fast</option><option value="3">Balanced</option><option value="5" selected>High ratio</option></select>
+              <p>7z uses LZMA2. ZIP uses DEFLATE. Both preserve file contents exactly. Already-compressed files may not shrink much.</p>
+            </div>
+            <button class="button button-primary compress-action" id="compress-action" disabled>Compress and download <span>→</span></button>
+            <div class="compression-progress hidden" id="compression-progress">Building your archive…</div>
+          </section>
+          <aside class="panel compression-result">
+            <div class="eyebrow">COMPRESSION REPORT</div>
+            <div class="ratio-value" id="ratio-value">0<span>%</span></div>
+            <h2 id="ratio-title">Ready when you are.</h2>
+            <p id="ratio-description">Select files to build your first archive. Your originals remain untouched.</p>
+            <div class="ratio-bars">
+              <div><span>Original size</span><strong id="original-size">0 B</strong></div><div class="ratio-track"><i id="original-bar"></i></div>
+              <div><span>Compressed size</span><strong id="compressed-size">0 B</strong></div><div class="ratio-track"><i id="compressed-bar"></i></div>
+            </div>
+            <div class="ratio-footnote">Compression ratios depend on file content. Inkwell reports actual results, never estimates.</div>
+          </aside>
+        </div>
       </section>
       <section id="history-page" class="page hidden">
         <div class="eyebrow">LIBRARY / EXPORT HISTORY</div>

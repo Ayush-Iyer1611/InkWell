@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import os
 import tempfile
+import shutil
+import zipfile
 import httpx
 from pathlib import Path
 
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
@@ -95,6 +98,80 @@ async def convert(file: UploadFile = File(...), authorization: str | None = Head
                 os.remove(temp_path)
             except OSError:
                 pass
+
+
+@app.post("/api/compress")
+async def compress_files(
+    files: list[UploadFile] = File(...),
+    archive_format: str = "7z",
+    level: int = 5,
+    authorization: str | None = Header(default=None),
+):
+    await require_valid_session(authorization)
+    if not files:
+        raise HTTPException(status_code=400, detail="Choose at least one file to compress.")
+    if archive_format not in {"7z", "zip"}:
+        raise HTTPException(status_code=400, detail="Choose 7z or ZIP format.")
+    if level not in {1, 3, 5}:
+        raise HTTPException(status_code=400, detail="Choose a supported compression level.")
+    workdir = tempfile.mkdtemp(prefix="inkwell-compress-")
+    total_size = 0
+    stored_paths = []
+    used_names = set()
+    try:
+        for index, upload in enumerate(files, start=1):
+            original_name = Path(upload.filename or f"file-{index}").name
+            safe_name = "".join(ch for ch in original_name if ch not in '<>:"/\\\\|?*' and ord(ch) >= 32).strip(" .") or f"file-{index}"
+            candidate = safe_name
+            stem, suffix = Path(safe_name).stem, Path(safe_name).suffix
+            duplicate = 2
+            while candidate.casefold() in used_names:
+                candidate = f"{stem} ({duplicate}){suffix}"
+                duplicate += 1
+            used_names.add(candidate.casefold())
+            destination = os.path.join(workdir, f"input-{index:04d}")
+            size = 0
+            with open(destination, "wb") as output:
+                while True:
+                    chunk = await upload.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    size += len(chunk)
+                    total_size += len(chunk)
+                    if total_size > MAX_UPLOAD_BYTES:
+                        raise HTTPException(status_code=413, detail=f"Combined upload exceeds the {MAX_UPLOAD_MB} MB limit.")
+                    output.write(chunk)
+            if size == 0:
+                raise HTTPException(status_code=400, detail=f"{safe_name} is empty.")
+            stored_paths.append((destination, candidate))
+
+        archive_name = "Inkwell-Archive." + archive_format
+        archive_path = os.path.join(workdir, archive_name)
+        if archive_format == "7z":
+            import py7zr
+            with py7zr.SevenZipFile(archive_path, mode="w", filters=[{"id": py7zr.FILTER_LZMA2, "preset": level}]) as archive:
+                for source_path, archive_entry in stored_paths:
+                    archive.write(source_path, arcname=archive_entry)
+            media_type = "application/x-7z-compressed"
+        else:
+            zip_level = 9 if level == 5 else level
+            with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=zip_level) as archive:
+                for source_path, archive_entry in stored_paths:
+                    archive.write(source_path, arcname=archive_entry)
+            media_type = "application/zip"
+
+        return FileResponse(
+            archive_path,
+            media_type=media_type,
+            filename=archive_name,
+            background=BackgroundTask(shutil.rmtree, workdir, ignore_errors=True),
+        )
+    except HTTPException:
+        shutil.rmtree(workdir, ignore_errors=True)
+        raise
+    except Exception as exc:
+        shutil.rmtree(workdir, ignore_errors=True)
+        raise HTTPException(status_code=422, detail=f"Compression failed: {type(exc).__name__}: {exc}") from exc
 
 
 app.mount("/", StaticFiles(directory=APP_DIR / "static", html=True), name="static")

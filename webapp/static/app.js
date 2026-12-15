@@ -133,7 +133,8 @@ function switchPage(page) {
   $("converter-page").classList.toggle("hidden", page !== "converter");
   $("history-page").classList.toggle("hidden", page !== "history");
   $("about-page").classList.toggle("hidden", page !== "about");
-  $("crumb").innerHTML = page === "history" ? 'LIBRARY <b>/</b> RECENT EXPORTS' : page === "about" ? 'INKWELL <b>/</b> ABOUT' : 'WORKSPACE <b>/</b> CONVERTER';
+  $("compress-page").classList.toggle("hidden", page !== "compress");
+  $("crumb").innerHTML = page === "history" ? 'LIBRARY <b>/</b> RECENT EXPORTS' : page === "about" ? 'INKWELL <b>/</b> ABOUT' : page === "compress" ? 'FILE TOOLS <b>/</b> COMPRESSION' : 'WORKSPACE <b>/</b> CONVERTER';
   if (page === "history") renderHistory();
 }
 
@@ -280,3 +281,97 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     });
   });
 }
+
+const compressionState = { files: [], busy: false };
+function renderCompressionFiles() {
+  $("compress-count").textContent = compressionState.files.length;
+  $("compress-clear").disabled = compressionState.busy || !compressionState.files.length;
+  $("compress-action").disabled = compressionState.busy || !compressionState.files.length;
+  const list = $("compress-file-list");
+  list.innerHTML = "";
+  if (!compressionState.files.length) {
+    list.innerHTML = '<div class="empty-state">No files selected yet.</div>';
+    return;
+  }
+  compressionState.files.forEach((file, index) => {
+    const row = document.createElement("div");
+    row.className = "compress-file-row";
+    row.innerHTML = '<div class="file-glyph">▤</div><div class="file-info"><div class="file-name"></div><div class="file-detail"></div></div><button class="remove-file" aria-label="Remove file">×</button>';
+    row.querySelector(".file-name").textContent = file.name;
+    row.querySelector(".file-detail").textContent = sizeLabel(file.size);
+    row.querySelector(".remove-file").addEventListener("click", () => {
+      compressionState.files.splice(index, 1);
+      renderCompressionFiles();
+    });
+    list.appendChild(row);
+  });
+}
+function addCompressionFiles(files) {
+  for (const file of files) {
+    if (!compressionState.files.some(existing => existing.name === file.name && existing.size === file.size && existing.lastModified === file.lastModified)) compressionState.files.push(file);
+  }
+  renderCompressionFiles();
+  $("compress-input").value = "";
+}
+function showCompressionResult(original, compressed) {
+  const saved = original > 0 ? (1 - compressed / original) * 100 : 0;
+  $("ratio-value").innerHTML = Math.max(0, saved).toFixed(1) + '<span>%</span>';
+  $("ratio-title").textContent = compressed < original ? "Space saved." : compressed === original ? "No size change." : "Archive is larger.";
+  $("ratio-description").textContent = compressed < original
+    ? "Your files are now " + saved.toFixed(1) + "% smaller in this archive."
+    : "These files were already efficiently encoded, so the archive adds a little overhead. No original data was changed.";
+  $("original-size").textContent = sizeLabel(original);
+  $("compressed-size").textContent = sizeLabel(compressed);
+  $("original-bar").style.width = "100%";
+  $("compressed-bar").style.width = Math.min(100, compressed / Math.max(1, original) * 100) + "%";
+}
+async function runCompression() {
+  if (compressionState.busy || !compressionState.files.length) return;
+  compressionState.busy = true;
+  renderCompressionFiles();
+  $("compression-progress").classList.remove("hidden");
+  $("compression-progress").textContent = "Building your archive…";
+  try {
+    const format = $("archive-format").value;
+    const level = $("compression-level").value;
+    const form = new FormData();
+    compressionState.files.forEach(file => form.append("files", file, file.name));
+    const headers = state.session?.access_token ? { Authorization: "Bearer " + state.session.access_token } : {};
+    const response = await fetch("/api/compress?archive_format=" + encodeURIComponent(format) + "&level=" + encodeURIComponent(level), { method: "POST", body: form, headers });
+    if (!response.ok) {
+      let message = "Compression failed.";
+      try { message = (await response.json()).detail || message; } catch {}
+      throw new Error(message);
+    }
+    const blob = await response.blob();
+    const original = compressionState.files.reduce((sum, file) => sum + file.size, 0);
+    const filename = "Inkwell-Archive." + format;
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = filename; anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showCompressionResult(original, blob.size);
+    toast("Archive created and downloaded.");
+    $("compression-progress").textContent = "Complete · " + filename;
+  } catch (error) {
+    $("compression-progress").textContent = "Could not create archive.";
+    toast(error.message || "Compression failed.");
+  } finally {
+    compressionState.busy = false;
+    renderCompressionFiles();
+  }
+}
+$("compress-input").addEventListener("change", event => addCompressionFiles(event.target.files));
+$("compress-dropzone").addEventListener("click", () => $("compress-input").click());
+$("compress-dropzone").addEventListener("keydown", event => {
+  if (event.key === "Enter" || event.key === " ") { event.preventDefault(); $("compress-input").click(); }
+});
+$("compress-dropzone").addEventListener("dragover", event => { event.preventDefault(); $("compress-dropzone").classList.add("dragover"); });
+$("compress-dropzone").addEventListener("dragleave", () => $("compress-dropzone").classList.remove("dragover"));
+$("compress-dropzone").addEventListener("drop", event => {
+  event.preventDefault(); $("compress-dropzone").classList.remove("dragover");
+  addCompressionFiles(event.dataTransfer.files);
+});
+$("compress-clear").addEventListener("click", () => { compressionState.files = []; renderCompressionFiles(); });
+$("compress-action").addEventListener("click", runCompression);
+renderCompressionFiles();

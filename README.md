@@ -15,6 +15,10 @@ Inkwell now includes a responsive web application. Deploy it from this repositor
 
 The service uses the included Dockerfile and FastAPI backend. Pushes to the connected branch can automatically redeploy the site, so you do not need to download a new desktop build for each update.
 
+### File compression
+
+Inkwell can package multiple files into lossless `.7z` (LZMA2) and `.zip` (DEFLATE) archives. Original files are never modified. Extracting an archive reproduces the input file bytes. Compression ratios depend on file content; already-compressed formats such as JPEG, MP4 and many PDFs may show little or no reduction. This is archive compression, not a lossy image optimizer. The web service enforces a combined upload size limit via `MAX_UPLOAD_MB`.
+
 ### Accounts and sign-in
 
 The application includes a Supabase-ready sign-in and account creation screen. To enable real accounts:

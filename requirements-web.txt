@@ -3,3 +3,4 @@ uvicorn[standard]>=0.30
 python-multipart>=0.0.9
 httpx>=0.27
 markitdown[all]>=0.1.0
+py7zr>=1.0.0

@@ -1,4 +1,4 @@
-const CACHE_NAME = "inkwell-shell-v1";
+const CACHE_NAME = "inkwell-shell-v2";
 const APP_SHELL = [
   "/",
   "/index.html",
