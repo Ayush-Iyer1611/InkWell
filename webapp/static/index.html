@@ -11,21 +11,54 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
-  <div class="app-shell">
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-orbit orbit-one"></div><div class="auth-orbit orbit-two"></div>
+    <div class="auth-brand"><a class="brand" href="#"><span class="brand-mark">i.</span><span>inkwell.</span></a><span class="auth-brand-note">DOCUMENT INTELLIGENCE</span></div>
+    <div class="auth-layout">
+      <div class="auth-story">
+        <div class="eyebrow">A BETTER STARTING POINT FOR AI</div>
+        <h1>Make your documents<br><span>AI-ready.</span></h1>
+        <p>Turn scattered files into structured Markdown. Keep your workflow clear, your output portable, and your focus on the work that matters.</p>
+        <div class="auth-proof"><span>✦</span> Built for curious minds, researchers and builders.</div>
+        <div class="auth-mini-grid"><div><strong>01</strong><span>Upload</span></div><div><strong>02</strong><span>Convert</span></div><div><strong>03</strong><span>Create</span></div></div>
+      </div>
+      <div class="auth-card">
+        <div class="auth-card-kicker">YOUR WORKSPACE AWAITS</div>
+        <h2 id="auth-title">Welcome back.</h2>
+        <p id="auth-subtitle">Sign in to continue to Inkwell.</p>
+        <form id="auth-form">
+          <label for="auth-email">Email address</label>
+          <input id="auth-email" type="email" placeholder="you@example.com" autocomplete="email" required>
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" placeholder="Enter your password" autocomplete="current-password" minlength="6" required>
+          <button class="button button-primary auth-submit" id="auth-submit" type="submit">Sign in <span>→</span></button>
+        </form>
+        <div class="auth-links"><button id="auth-toggle" type="button">Create an account</button><button id="auth-reset" type="button">Forgot password?</button></div>
+        <div class="auth-divider"><span>OR</span></div>
+        <button class="button button-guest" id="guest-btn" type="button">Continue as guest <span>↗</span></button>
+        <p class="auth-note" id="auth-note">Account sign-in is optional on this deployment. Guest sessions stay in this browser.</p>
+      </div>
+    </div>
+    <div class="auth-footer"><span>INKWELL © 2026</span><button id="auth-about" type="button">A little about this project ↗</button><span>POWERED BY MARKITDOWN</span></div>
+  </section>
+  <div class="app-shell hidden" id="app-shell">
     <aside class="sidebar">
       <a class="brand" href="#" aria-label="Inkwell home"><span class="brand-mark">i.</span><span>inkwell.</span></a>
       <div class="side-kicker">DOCUMENT INTELLIGENCE</div>
       <nav class="nav">
         <button class="nav-link active" data-page="converter"><span class="nav-icon">✦</span> Converter</button>
         <button class="nav-link" data-page="history"><span class="nav-icon">◷</span> Recent exports</button>
+        <button class="nav-link" data-page="about"><span class="nav-icon">✧</span> About Inkwell</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="side-kicker">POWERED BY</div>
         <div class="powered">Microsoft MarkItDown</div>
         <p>Independent community interface<br>MIT licensed conversion engine</p>
         <div class="privacy-pill"><span></span> Temporary processing</div>
+        <button class="logout-button" id="logout-btn">↗ &nbsp; Sign out</button>
       </div>
     </aside>
 
@@ -81,6 +114,17 @@
         <footer class="footnote">Files are processed temporarily for conversion and are not stored as a document library.</footer>
       </section>
 
+      <section id="about-page" class="page hidden">
+        <div class="eyebrow">THE STORY BEHIND THE TOOL</div>
+        <h1 class="history-title">Built with curiosity.<br><span>Made to simplify.</span></h1>
+        <p class="hero-copy about-intro">Inkwell started with a simple idea: getting documents ready for AI should feel effortless, not like another task.</p>
+        <div class="about-grid">
+          <article class="panel about-card about-wide"><div class="about-tag">01 / THE PRODUCT</div><h2>From files to a format that flows.</h2><p>Inkwell is an independent document-intelligence workspace that converts PDFs, Word files, presentations, spreadsheets and more into clean Markdown. The goal is simple: make information easier to move, read, reuse and bring into AI-powered workflows.</p><div class="about-chips"><span>Document conversion</span><span>Markdown</span><span>AI workflows</span></div></article>
+          <article class="panel about-card"><div class="about-tag">02 / THE BUILDER</div><div class="builder-avatar">AI</div><h2>Hey, I'm Ayush.</h2><p>I'm a Computer Science and Engineering student at BMS College of Engineering. I'm interested in AI systems, developer tools, computer science and quantum computing.</p><p>I built Inkwell as an independent project, combining a clean interface with an open-source conversion engine.</p><a class="about-link" href="https://github.com/Ayush-Iyer1611" target="_blank" rel="noreferrer">Explore my GitHub ↗</a></article>
+          <article class="panel about-card"><div class="about-tag">03 / UNDER THE HOOD</div><h2>How it's built.</h2><div class="stack-list"><div><b>Frontend</b><span>HTML · CSS · JavaScript</span></div><div><b>Backend</b><span>Python · FastAPI</span></div><div><b>Conversion</b><span>Microsoft MarkItDown</span></div><div><b>Deployment</b><span>Docker · Render</span></div></div><p class="about-small">The interface, application logic and integration are built by Ayush. MarkItDown is Microsoft's open-source project and remains separately credited under its MIT licence.</p><a class="about-link" href="https://github.com/microsoft/markitdown" target="_blank" rel="noreferrer">View MarkItDown ↗</a></article>
+        </div>
+        <div class="about-signoff">A small independent project, built one iteration at a time. <span>VINCIT QUI SE VINCIT.</span></div>
+      </section>
       <section id="history-page" class="page hidden">
         <div class="eyebrow">LIBRARY / EXPORT HISTORY</div>
         <h1 class="history-title">Your exported<br><span>documents.</span></h1>
