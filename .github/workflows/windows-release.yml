@@ -2,8 +2,8 @@ name: Build and release Inkwell for Windows
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -15,35 +15,29 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-
       - name: Build desktop application
         run: |
           pyinstaller --noconfirm --clean --windowed --name Inkwell --collect-all markitdown --collect-all PySide6 app.py
-
       - name: Assemble portable app folder
         shell: pwsh
         run: |
           Copy-Item Install_Inkwell.bat dist/Install_Inkwell.bat
           Copy-Item README.md dist/README.txt
           Compress-Archive -Path dist/Inkwell,dist/Install_Inkwell.bat,dist/README.txt -DestinationPath Inkwell-Windows-x64.zip
-
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
           name: Inkwell-Windows-x64
           path: Inkwell-Windows-x64.zip
           if-no-files-found: error
-
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         env:
