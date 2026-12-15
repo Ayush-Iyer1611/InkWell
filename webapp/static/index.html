@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b12">
+  <meta name="description" content="Turn documents into clean, portable Markdown with Inkwell.">
+  <title>Inkwell | Your files, ready for AI.</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Inkwell home"><span class="brand-mark">i.</span><span>inkwell.</span></a>
+      <div class="side-kicker">DOCUMENT INTELLIGENCE</div>
+      <nav class="nav">
+        <button class="nav-link active" data-page="converter"><span class="nav-icon">✦</span> Converter</button>
+        <button class="nav-link" data-page="history"><span class="nav-icon">◷</span> Recent exports</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="side-kicker">POWERED BY</div>
+        <div class="powered">Microsoft MarkItDown</div>
+        <p>Independent community interface<br>MIT licensed conversion engine</p>
+        <div class="privacy-pill"><span></span> Temporary processing</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="crumb" id="crumb">WORKSPACE <b>/</b> CONVERTER</div>
+        <div class="local-label"><span></span> PRIVATE SESSION</div>
+      </header>
+
+      <section id="converter-page" class="page">
+        <div class="hero-row">
+          <div>
+            <div class="eyebrow">YOUR DOCUMENT WORKSPACE</div>
+            <h1>Documents in.<br><span>Markdown out.</span></h1>
+            <p class="hero-copy">A calmer way to turn files into clean, portable Markdown for your AI workflow.</p>
+          </div>
+          <button class="button button-soft" id="browse-btn"><span>＋</span> Add files</button>
+        </div>
+
+        <div class="stats">
+          <article class="stat-card"><div class="stat-value" id="stat-queued">0</div><div class="stat-label">FILES IN QUEUE</div></article>
+          <article class="stat-card"><div class="stat-value" id="stat-done">0</div><div class="stat-label">SUCCESSFULLY CONVERTED</div></article>
+          <article class="stat-card"><div class="stat-value">.md</div><div class="stat-label">OUTPUT FORMAT</div></article>
+        </div>
+
+        <input id="file-input" type="file" multiple hidden>
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose files or drop them here">
+          <div class="drop-icon">↥</div>
+          <div class="drop-title">Drop your files here</div>
+          <div class="drop-sub">or click to browse your device <span>·</span> Batch conversion supported</div>
+          <div class="drop-formats">PDF · DOCX · PPTX · XLSX · HTML · CSV · JSON · XML · and more</div>
+        </div>
+
+        <div class="workspace">
+          <section class="panel queue-panel">
+            <div class="panel-head"><h2>Conversion queue <span id="queue-count">0</span></h2><button class="text-button" id="clear-btn">Clear all</button></div>
+            <div id="queue-list" class="queue-list">
+              <div class="empty-state"><div class="empty-symbol">▤</div><strong>Your workspace is clear</strong><span>Add a document to get started.</span></div>
+            </div>
+            <div class="queue-foot"><div class="progress-track"><div id="progress-fill"></div></div><span id="progress-label">Ready when you are</span></div>
+          </section>
+
+          <section class="panel preview-panel">
+            <div class="panel-head"><h2>Markdown preview</h2><div class="preview-actions"><button class="button button-small" id="copy-btn" disabled>Copy</button><button class="button button-small button-accent" id="export-btn" disabled>Export .md</button></div></div>
+            <div class="preview-meta" id="preview-meta">LIVE PREVIEW <span>MARKDOWN</span></div>
+            <pre id="preview" class="preview"><span class="placeholder">Your converted Markdown will appear here. Select a file from the queue to inspect its output.</span></pre>
+          </section>
+        </div>
+        <div class="bottom-row">
+          <label class="check-label"><input type="checkbox" id="keep-names" checked> <span>Keep original file names</span></label>
+          <button class="button button-primary" id="convert-btn" disabled>Convert queue <span>→</span></button>
+        </div>
+        <footer class="footnote">Files are processed temporarily for conversion and are not stored as a document library.</footer>
+      </section>
+
+      <section id="history-page" class="page hidden">
+        <div class="eyebrow">LIBRARY / EXPORT HISTORY</div>
+        <h1 class="history-title">Your exported<br><span>documents.</span></h1>
+        <p class="hero-copy">Exports saved in this browser on this device.</p>
+        <div class="panel history-panel">
+          <div class="panel-head"><h2>Recent exports</h2><button class="text-button" id="clear-history">Clear history</button></div>
+          <div id="history-list" class="history-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

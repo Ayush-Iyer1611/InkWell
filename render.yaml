@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: inkwell-web
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: MAX_UPLOAD_MB
+        value: "50"
