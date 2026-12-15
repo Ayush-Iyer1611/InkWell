@@ -1,11 +1,11 @@
 from __future__ import annotations
-import sys, os, traceback
+import sys, os, traceback, json
 from pathlib import Path
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
 
-from PySide6.QtCore import Qt, QObject, Signal, QThread
-from PySide6.QtGui import QAction, QFont, QColor, QDragEnterEvent, QDropEvent, QIcon
+from PySide6.QtCore import Qt, QObject, Signal, QThread, QStandardPaths, QUrl
+from PySide6.QtGui import QAction, QFont, QColor, QDragEnterEvent, QDropEvent, QIcon, QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QFileDialog, QListWidget, QListWidgetItem, QFrame, QSplitter,
@@ -26,18 +26,18 @@ APP_ICON = resource_path("assets/inkwell.ico")
 
 DARK_QSS = r"""
 * { font-family: 'Segoe UI'; }
-QWidget { background: #0b1020; color: #e8edf8; font-size: 10pt; }
-QMainWindow { background: #0b1020; }
+QWidget { background: #090b12; color: #edf0fa; font-size: 10pt; }
+QMainWindow { background: #090b12; }
 QLabel { background: transparent; border: none; }
-QFrame#sidebar { background: #0e1628; border-right: 1px solid #1d2a42; }
+QFrame#sidebar { background: #0d101a; border-right: 1px solid #242638; }
 QFrame#topbar { background: transparent; border-bottom: 1px solid #202d45; }
-QFrame#panel, QFrame#dropzone, QFrame#preview, QFrame#statcard { background: #111c30; border: 1px solid #23334f; border-radius: 16px; }
-QFrame#dropzone { background: #101d32; border: 2px dashed #385779; }
-QFrame#dropzone:hover { border-color: #69d8c6; background: #13243a; }
+QFrame#panel, QFrame#dropzone, QFrame#preview, QFrame#statcard { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #191b2b,stop:1 #10131f); border: 1px solid #2c2d42; border-radius: 18px; }
+QFrame#dropzone { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #211d35,stop:1 #111b2b); border: 1px dashed #7464bd; }
+QFrame#dropzone:hover { border-color: #9b8cff; background: #211f38; }
 QLabel#brand { font-size: 25pt; font-weight: 850; letter-spacing: -1px; color: #f7f9ff; }
 QLabel#eyebrow { color: #83a1c9; font-size: 8pt; font-weight: 750; letter-spacing: 2px; }
 QLabel#muted { color: #91a1ba; }
-QLabel#hero { font-size: 29pt; font-weight: 800; letter-spacing: -0.8px; color: #f5f7fd; }
+QLabel#hero { font-size: 31pt; font-weight: 800; letter-spacing: -1px; color: #fbfaff; }
 QLabel#section { font-size: 12pt; font-weight: 750; color: #edf3ff; }
 QLabel#stat { font-size: 25pt; font-weight: 800; color: #f5f8ff; }
 QLabel#statcaption { color: #8ea4c5; font-size: 8pt; font-weight: 750; letter-spacing: 1.5px; }
@@ -45,17 +45,17 @@ QLabel#empty { color: #778ba8; font-size: 10pt; }
 QPushButton { background: #1a2941; color: #eaf1fc; border: 1px solid #2d4262; border-radius: 10px; padding: 10px 16px; font-weight: 650; }
 QPushButton:hover { background: #243955; border-color: #52759b; }
 QPushButton:disabled { color: #627087; background: #172236; }
-QPushButton#primary { background: #6ce0ca; color: #06251f; border: none; font-weight: 800; padding: 13px 22px; }
-QPushButton#primary:hover { background: #8aefdc; }
+QPushButton#primary { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #a294ff,stop:1 #68d9d1); color: #10111b; border: none; font-weight: 850; padding: 13px 23px; }
+QPushButton#primary:hover { background: #b6aaff; }
 QPushButton#nav { text-align: left; background: transparent; border: none; padding: 13px 15px; color: #91a2bc; }
-QPushButton#nav:checked, QPushButton#nav:hover { color: #ffffff; background: #1b2c46; border-radius: 10px; }
+QPushButton#nav:checked, QPushButton#nav:hover { color: #ffffff; background: #25243b; border-radius: 10px; border-left: 3px solid #9b8cff; }
 QListWidget { background: transparent; border: none; outline: none; padding: 4px; }
 QListWidget::item { background: #17253b; border: 1px solid #263a57; border-radius: 10px; padding: 13px; margin: 4px 0; }
-QListWidget::item:selected { background: #1d3a4a; border: 1px solid #6ce0ca; }
-QTextEdit, QLineEdit, QComboBox { background: #0c1526; color: #dce7f7; border: 1px solid #263a57; border-radius: 11px; padding: 12px; selection-background-color: #267d78; }
+QListWidget::item:selected { background: #292641; border: 1px solid #9b8cff; }
+QTextEdit, QLineEdit, QComboBox { background: #0e111c; color: #e6e8f4; border: 1px solid #303247; border-radius: 12px; padding: 12px; selection-background-color: #6555a8; }
 QTextEdit { font-family: 'Cascadia Code', 'Consolas'; font-size: 9pt; line-height: 1.5; }
 QProgressBar { background: #1b2b43; border: none; border-radius: 5px; height: 8px; text-align: center; }
-QProgressBar::chunk { background: #6ce0ca; border-radius: 5px; }
+QProgressBar::chunk { background: qlineargradient(x1:0,y1:0,x2:1,y2:0,stop:0 #8d7bff,stop:1 #62d8d0); border-radius: 5px; }
 QCheckBox { color: #aab9ce; spacing: 9px; }
 QCheckBox::indicator { width: 16px; height: 16px; }
 QStatusBar { color: #8193ad; background: #0b1020; border-top: 1px solid #202d45; }
@@ -111,6 +111,10 @@ class InkwellWindow(QMainWindow):
         super().__init__(); self.setWindowTitle(f"{APP_NAME} | {APP_TAGLINE}"); self.setWindowIcon(QIcon(APP_ICON)); self.resize(1380, 880); self.setMinimumSize(1050, 700)
         self.files: dict[str, dict] = {}; self.current_path: str | None = None
         self.thread: QThread | None = None; self.worker: ConverterWorker | None = None
+        self.app_data_dir = Path(QStandardPaths.writableLocation(QStandardPaths.AppDataLocation))
+        self.app_data_dir.mkdir(parents=True, exist_ok=True)
+        self.history_file = self.app_data_dir / "export_history.json"
+        self.export_history = self._load_export_history()
         self._build_ui(); self.setAcceptDrops(True); self.statusBar().showMessage("Ready · Your files stay on this device unless a selected converter requires a cloud service.")
 
     def _build_ui(self):
@@ -160,7 +164,11 @@ class InkwellWindow(QMainWindow):
         ml = QVBoxLayout(main)
         ml.setContentsMargins(34, 25, 34, 24)
         ml.setSpacing(18)
-        outer.addWidget(main, 1)
+        self.pages = QStackedWidget()
+        self.pages.addWidget(main)
+        self.history_page = self._build_history_page()
+        self.pages.addWidget(self.history_page)
+        outer.addWidget(self.pages, 1)
 
         top = QFrame()
         top.setObjectName("topbar")
@@ -312,6 +320,83 @@ class InkwellWindow(QMainWindow):
         self.nav_convert.clicked.connect(lambda: self.switch_nav(False))
         self.nav_history.clicked.connect(lambda: self.switch_nav(True))
 
+    def _build_history_page(self):
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(36, 30, 36, 28)
+        layout.setSpacing(18)
+        eyebrow = QLabel("LIBRARY  /  EXPORT HISTORY")
+        eyebrow.setObjectName("eyebrow")
+        layout.addWidget(eyebrow)
+        title = QLabel("Your exported documents.")
+        title.setObjectName("hero")
+        layout.addWidget(title)
+        subtitle = QLabel("A local record of every Markdown file you have exported from Inkwell.")
+        subtitle.setObjectName("muted")
+        layout.addWidget(subtitle)
+        toolbar = QHBoxLayout()
+        toolbar.addStretch()
+        self.btn_refresh_history = QPushButton("Refresh")
+        self.btn_refresh_history.clicked.connect(self.refresh_history)
+        self.btn_open_export = QPushButton("Open export")
+        self.btn_open_export.clicked.connect(self.open_selected_export)
+        toolbar.addWidget(self.btn_refresh_history)
+        toolbar.addWidget(self.btn_open_export)
+        layout.addLayout(toolbar)
+        panel = QFrame()
+        panel.setObjectName("panel")
+        panel_layout = QVBoxLayout(panel)
+        panel_layout.setContentsMargins(18, 18, 18, 18)
+        self.history_list = QListWidget()
+        self.history_list.itemDoubleClicked.connect(self.open_selected_export)
+        panel_layout.addWidget(self.history_list, 1)
+        self.history_empty = QLabel("No exports yet. Convert a file and choose Export .md to see it here.")
+        self.history_empty.setObjectName("empty")
+        self.history_empty.setAlignment(Qt.AlignCenter)
+        panel_layout.addWidget(self.history_empty, 1)
+        layout.addWidget(panel, 1)
+        return page
+
+    def _load_export_history(self):
+        try:
+            if self.history_file.exists():
+                value = json.loads(self.history_file.read_text(encoding="utf-8"))
+                return value if isinstance(value, list) else []
+        except (OSError, json.JSONDecodeError):
+            pass
+        return []
+
+    def _save_export_history(self):
+        try:
+            self.history_file.write_text(json.dumps(self.export_history, indent=2), encoding="utf-8")
+        except OSError as exc:
+            self.statusBar().showMessage(f"Export saved, but history could not be updated: {exc}", 6000)
+
+    def refresh_history(self):
+        self.history_list.clear()
+        for entry in reversed(self.export_history):
+            output = Path(entry.get("output", ""))
+            source = Path(entry.get("source", ""))
+            timestamp = entry.get("exported_at", "Earlier")
+            state = "Available" if output.is_file() else "Moved or deleted"
+            item = QListWidgetItem(f"{output.name or 'Markdown export'}\n{source.name or 'Unknown source'}  ·  {timestamp}  ·  {state}")
+            item.setData(Qt.UserRole, str(output))
+            self.history_list.addItem(item)
+        visible = self.history_list.count() > 0
+        self.history_list.setVisible(visible)
+        self.history_empty.setVisible(not visible)
+
+    def open_selected_export(self, item=None):
+        current = item or self.history_list.currentItem()
+        if not current:
+            QMessageBox.information(self, "Select an export", "Choose an exported file from the list first.")
+            return
+        path = Path(current.data(Qt.UserRole))
+        if not path.is_file():
+            QMessageBox.warning(self, "Export not found", "This file may have been moved or deleted.")
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
+
     def _stat_card(self, value, label):
         f = QFrame()
         f.setObjectName("statcard")
@@ -328,12 +413,15 @@ class InkwellWindow(QMainWindow):
         return f
 
     def switch_nav(self, history):
-        self.nav_history.setChecked(history); self.nav_convert.setChecked(not history)
-        self.breadcrumb.setText("WORKSPACE   /   RECENT EXPORTS" if history else "WORKSPACE   /   CONVERTER")
+        self.nav_history.setChecked(history)
+        self.nav_convert.setChecked(not history)
+        self.breadcrumb.setText("LIBRARY   /   RECENT EXPORTS" if history else "WORKSPACE   /   CONVERTER")
+        self.pages.setCurrentIndex(1 if history else 0)
         if history:
-            items=[(p,d) for p,d in self.files.items() if d.get("markdown") is not None]
-            self.statusBar().showMessage(f"{len(items)} converted item(s) in this session. Select Converter to return to the workspace.")
-        else: self.statusBar().showMessage("Converter workspace ready.")
+            self.refresh_history()
+            self.statusBar().showMessage(f"{len(self.export_history)} export(s) in your local history.")
+        else:
+            self.statusBar().showMessage("Converter workspace ready.")
 
     def pick_files(self):
         paths,_=QFileDialog.getOpenFileNames(self,"Select files to convert","","All files (*.*)")
@@ -445,14 +533,28 @@ class InkwellWindow(QMainWindow):
         QApplication.clipboard().setText(text); self.statusBar().showMessage("Markdown copied to clipboard.",3000)
 
     def export_current(self):
-        if not self.current_path: return
-        md=self.files[self.current_path].get('markdown')
-        if md is None: QMessageBox.information(self,"Not converted","Convert this file before exporting."); return
-        suggested=str(Path(self.current_path).with_suffix('.md')) if self.keep_names.isChecked() else "output.md"
-        path,_=QFileDialog.getSaveFileName(self,"Export Markdown",suggested,"Markdown files (*.md);;Text files (*.txt)")
-        if path:
-            try: Path(path).write_text(md,encoding='utf-8'); self.statusBar().showMessage(f"Exported {Path(path).name}",4000)
-            except OSError as e: QMessageBox.critical(self,"Export failed",str(e))
+        if not self.current_path:
+            return
+        markdown = self.files[self.current_path].get("markdown")
+        if markdown is None:
+            QMessageBox.information(self, "Not converted", "Convert this file before exporting.")
+            return
+        suggested = str(Path(self.current_path).with_suffix(".md")) if self.keep_names.isChecked() else "output.md"
+        path, _ = QFileDialog.getSaveFileName(self, "Export Markdown", suggested, "Markdown files (*.md);;Text files (*.txt)")
+        if not path:
+            return
+        try:
+            output = Path(path).expanduser().resolve()
+            output.write_text(markdown, encoding="utf-8")
+            self.export_history.append({
+                "source": self.current_path,
+                "output": str(output),
+                "exported_at": datetime.now().astimezone().strftime("%d %b %Y, %I:%M %p")
+            })
+            self._save_export_history()
+            self.statusBar().showMessage(f"Exported {output.name}", 4000)
+        except OSError as exc:
+            QMessageBox.critical(self, "Export failed", str(exc))
 
     def dragEnterEvent(self,e):
         if e.mimeData().hasUrls(): e.acceptProposedAction()
