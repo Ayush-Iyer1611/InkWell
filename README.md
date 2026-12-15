@@ -4,6 +4,8 @@
 
 ## Web app
 
+Inkwell is installable as a Progressive Web App (PWA). Open the deployed site in Chrome or Edge, then use the install icon at the right side of the address bar (or the browser menu > Cast, save and share > Install page as app). You can also use the **Install app** button inside the workspace when your browser offers installation. It installs Inkwell as a desktop app without downloading a new installer each time. The interface shell is cached for faster repeat visits; document conversion still requires an internet connection.
+
 Inkwell now includes a responsive web application. Deploy it from this repository with [Render](https://render.com):
 
 1. Sign in to Render and choose **New > Blueprint**.

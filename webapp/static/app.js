@@ -246,3 +246,37 @@ $("logout-btn").addEventListener("click", async () => {
   showAuth();
 });
 initAuth();
+
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  const installButton = $("install-app");
+  if (installButton) installButton.classList.remove("hidden");
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  const installButton = $("install-app");
+  if (installButton) installButton.classList.add("hidden");
+  toast("Inkwell has been installed on this device.");
+});
+const installButton = $("install-app");
+if (installButton) {
+  installButton.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) {
+      toast("To install Inkwell, use the install icon in your browser's address bar.");
+      return;
+    }
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    installButton.classList.add("hidden");
+  });
+}
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/service-worker.js").catch((error) => {
+      console.warn("Inkwell offline support could not be enabled:", error);
+    });
+  });
+}

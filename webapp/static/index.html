@@ -7,6 +7,10 @@
   <meta name="description" content="Turn documents into clean, portable Markdown with Inkwell.">
   <title>Inkwell | Your files, ready for AI.</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/app-icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Inkwell">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -65,7 +69,7 @@
     <main class="main">
       <header class="topbar">
         <div class="crumb" id="crumb">WORKSPACE <b>/</b> CONVERTER</div>
-        <div class="local-label"><span></span> TEMPORARY PROCESSING</div>
+        <div class="topbar-actions"><button class="button button-soft install-app-button hidden" id="install-app">↓ Install app</button><div class="local-label"><span></span> TEMPORARY PROCESSING</div></div>
       </header>
 
       <section id="converter-page" class="page">
