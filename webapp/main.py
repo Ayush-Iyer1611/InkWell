@@ -5,7 +5,7 @@ import tempfile
 import httpx
 from pathlib import Path
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
@@ -64,7 +64,7 @@ def convert_file(path: str) -> str:
 
 
 @app.post("/api/convert")
-async def convert(file: UploadFile = File(...), authorization: str | None = None):
+async def convert(file: UploadFile = File(...), authorization: str | None = Header(default=None)):
     await require_valid_session(authorization)
     filename = Path(file.filename or "document").name
     suffix = Path(filename).suffix[:20]
