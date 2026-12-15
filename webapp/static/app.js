@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const state = { files: [], selected: -1, busy: false, history: loadHistory(), authClient: null, session: null, authMode: "signin", authEnabled: false };
+const AUTH_REDIRECT_URL = "https://inkwell-web-pm57.onrender.com/";
 const MAX_HISTORY = 12;
 
 function loadHistory() {
@@ -205,7 +206,7 @@ $("auth-form").addEventListener("submit", async (event) => {
   $("auth-submit").disabled = true;
   try {
     const action = state.authMode === "signup"
-      ? state.authClient.auth.signUp({ email, password })
+      ? state.authClient.auth.signUp({ email, password, options: { emailRedirectTo: AUTH_REDIRECT_URL } })
       : state.authClient.auth.signInWithPassword({ email, password });
     const { data, error } = await action;
     if (error) throw error;
@@ -228,7 +229,7 @@ $("auth-reset").addEventListener("click", async () => {
   if (!state.authClient) return toast("Password recovery becomes available when account sign-in is configured.");
   const email = $("auth-email").value.trim();
   if (!email) return toast("Enter your email address first.");
-  const { error } = await state.authClient.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+  const { error } = await state.authClient.auth.resetPasswordForEmail(email, { redirectTo: AUTH_REDIRECT_URL });
   toast(error ? error.message : "Password reset email sent.");
 });
 $("guest-btn").addEventListener("click", () => showWorkspace());
