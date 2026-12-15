@@ -30,3 +30,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 MarkItDown is a project of Microsoft Corporation and its contributors. Inkwell is an independent application and is not affiliated with, endorsed by, or sponsored by Microsoft.
+
+## py7zr
+
+Copyright (C) 2019-2024 Hiroshi Miura and contributors.
+
+Source: https://github.com/miurahr/py7zr
+License: GNU Lesser General Public License, version 2.1 or later (LGPL-2.1-or-later).
+
+py7zr is a separate third-party dependency used to create 7z archives. Its license remains applicable to py7zr itself. See the upstream repository for the complete license text and notices.

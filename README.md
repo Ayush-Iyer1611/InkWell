@@ -1,5 +1,7 @@
 # Inkwell
 
+Inkwell's original application code is released under the MIT License. Third-party components remain under their respective licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Contributions are welcome.
+
 **Your files, ready for AI.** A browser-based document conversion workspace powered by Microsoft's open-source MarkItDown engine.
 
 ## Web app
